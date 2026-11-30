@@ -91,19 +91,6 @@ button{
     line-height:1.6;
     text-align:left;
 }
-#guideBtn{
-    position:fixed;
-    top:10px;
-    right:10px;
-    z-index:9999;
-    background:#1f4e79;
-    color:white;
-    border:none;
-    border-radius:8px;
-    padding:10px 14px;
-    cursor:pointer;
-    width:auto;
-}
 
 #guidePopup{
     display:none;
@@ -111,8 +98,10 @@ button{
     top:80px;
     left:50%;
     transform:translateX(-50%);
-    width:800px;
+    width:600px;
     max-width:95%;
+    max-height:70vh;
+    overflow-y:auto;
     background:white;
     border:2px solid #1f4e79;
     border-radius:10px;
@@ -123,20 +112,63 @@ button{
 }
 
 
-
 #guidePopup h3{
     margin-top:0;
     color:#1f4e79;
 }
+.pageHeader{
+    width:100%;
+    background:#f4a300;
+    height:75px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    position:relative;
+    box-sizing:border-box;
+    margin-bottom:15px;
+    border-radius:4px;
+}
 
+
+.pageHeader h1{
+    margin:0;
+    font-size:24px;
+    font-weight:700;
+    color:#000;
+    line-height:1;
+}
+
+
+.pageHeader button{
+    position:absolute;
+    right:18px;
+    top:35%;
+    transform:translateY(-50%);
+    width:auto;
+    background:#1f4e79;
+    color:white;
+    border:none;
+    border-radius:12px;
+    padding:10px 18px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
 </style>
 </head>
 
 <body>
+<div class="pageHeader">
 
-<button id="guideBtn" onclick="showGuide(event)">
-❓ Quick Guide
-</button>
+    <h1>Bond Pad Risk Calculator</h1>
+
+    <button id="guideBtn"
+            onclick="showGuide(event)">
+        ❓ Quick Guide
+    </button>
+
+</div>
+
 <div id="guidePopup">
 
 <h3>📖 Quick Guide</h3>
@@ -192,9 +224,7 @@ line-height:1.6;
 <li>✅ PASS = No BOOP risk predicted.</li>
 <li>⚠️ WARNING = Margin is limited.</li>
 <li>❌ FAIL = Design improvement required.</li>
-<li>Higher design margin and higher process capability indicate lower BOOP risk.</li>
-<li>Higher σ capability = Lower BOOP risk.</li>
-
+<li>Higher design margin and higher sigma capability indicate lower BOOP risk.</li>
 
 <li>Part A (Design Assessment) can be used without production data.</li>
 
@@ -218,11 +248,6 @@ width:700px;
 
 <table>
 
-<tr>
-<td colspan="3" class="header" style="font-size:20px;">
-Bond Pad Risk Calculator
-</td>
-</tr>
 <tr>
 <td colspan="3" class="header">
 Design Parameters
@@ -316,10 +341,12 @@ Assembly Process Variation
 <tr>
 <td
 title="
-5 × Bond Accuracy (1σ)
-+
-5 × Operator Teaching (1σ)
-">
+RSS of:
+Placement Variation (5σ)
+and
+Teaching Variation (5σ)
+"
+>
 Total Design Tolerance (5σ)
 </td>
 <td>µm</td>
@@ -446,8 +473,7 @@ Click Calculate to generate:
 
 <br><br>
 
-<b><u>Part A – Design Assessment (Worst Case Analysis)</u></b>
-
+<b><u>Part A – Design Assessment (Design Margin Analysis)</u></b>
 <br>
 
 Min BPO
@@ -456,10 +482,25 @@ Nominal BPO − BPO Tolerance
 
 <br>
 
-Maximum Allowable Ball Diameter
+Total Design Tolerance (5σ)
+
 =
+
+√(
+Placement 5σ²
++
+Teaching 5σ²
+)
+
+<br>
+
+Maximum Allowable Ball Diameter
+
+=
+
 Min BPO + (2 × Allowable BOOP)
 − Total Design Tolerance
+
 
 <br>
 
@@ -478,7 +519,7 @@ Design Status:
 <li>❌ FAIL → Margin < 0 µm</li>
 </ul>
 
-<b><u>Part B – Statistical Assessment (Process Capability)</u></b>
+<b><u>Part B – Statistical Assessment (Process Capability Analysis)</u></b>
 
 <br>
 
@@ -495,12 +536,21 @@ Teaching Sigma²
 
 <br>
 
+Bondable Area
+
+=
+
+Min BPO + (2 × Allowable BOOP)
+
+<br>
+
 Process Capability (Z)
 
 =
 (Bondable Area − Mean Ball Diameter)
 /
 Total RSS Sigma
+
 
 <br>
 
@@ -741,12 +791,23 @@ const bondableArea =
     <tr>
 <td
 title="
-Maximum allowable ball diameter after considering:
-1. Minimum BPO
-2. Allowable BOOP
-3. Bond Accuracy
-4. Operator Teaching
-">
+Maximum Allowable Ball Diameter
+
+=
+Min BPO
++
+(2 × BOOP)
+-
+Total Design Tolerance
+
+where
+
+Total Design Tolerance
+=
+RSS of Placement Variation (5σ)
+and Teaching Variation (5σ)
+"
+>
 Maximum Allowable Ball Diameter
 </td> 
 
@@ -990,7 +1051,8 @@ Remaining Margin:
 if(status === "PASS"){
 
 summary += `
-✅ No BOOP risk predicted.
+✅ No BOOP risk predicted. Design margin is adequate.
+
 `;
 
 }
@@ -999,7 +1061,7 @@ else if(status === "WARNING"){
 
 summary += `
 ⚠️ Design passes but available margin is limited.
-Review is recommended.
+Consider increasing design margin before production release.
 `;
 
 }
@@ -1044,10 +1106,11 @@ OR reduce Ball Max Diameter by at least
 </li>
 
 <li>
-OR improve Bond Accuracy / Teaching variation
+OR reduce placement and teaching variation
 to recover
 <b>${Math.abs(marginMax).toFixed(2)} µm</b>
-margin
+design margin
+
 </li>
 </ul>
 </div>
