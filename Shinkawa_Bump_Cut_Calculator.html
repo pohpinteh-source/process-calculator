@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKW Cut Action Generator</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 0 20px 20px;
+    font-family: Arial, Segoe UI, sans-serif;
+    background: #f4f6f9;
+    color: #222;
+}
+
+.top-title-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 72px;
+    margin: 0 -11px 18px;
+    padding: 10px 190px;
+    border-radius: 0 0 6px 6px;
+    background: #f5a400;
+}
+
+.top-title-bar h1 {
+    margin: 0;
+    color: #111;
+    text-align: center;
+    font-size: clamp(1.3rem, 3vw, 1.8rem);
+}
+
+button {
+    min-height: 46px;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #0078d4;
+    color: #fff;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover { background: #005ea6; }
+
+button:disabled {
+    background: #9aafbf;
+    cursor: not-allowed;
+}
+
+#guideBtn {
+    position: absolute;
+    top: 50%;
+    right: 18px;
+    width: auto;
+    min-height: 42px;
+    padding: 9px 16px;
+    transform: translateY(-50%);
+    background: #1f4e79;
+}
+
+#guideBtn:hover { background: #163a5a; }
+
+#guideDialog {
+    width: min(1000px, calc(100vw - 32px));
+    max-width: 1000px;
+    max-height: calc(100vh - 40px);
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .3);
+}
+
+#guideDialog::backdrop { background: rgba(0, 0, 0, .55); }
+
+.guide-dialog-content {
+    max-height: calc(100vh - 40px);
+    padding: 24px;
+    overflow-y: auto;
+}
+
+.guide-dialog-header,
+.dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.guide-dialog-header { margin-bottom: 18px; }
+
+.guide-dialog-header h2,
+.dialog-header h2 {
+    margin: 0;
+    color: #1f4e79;
+}
+
+.guide-close,
+.dialog-close {
+    width: 42px;
+    min-height: 42px;
+    padding: 0;
+    background: #1f4e79;
+    font-size: 1.3rem;
+}
+
+.guide-section {
+    margin: 0 0 16px;
+    padding: 14px 16px;
+    border-left: 5px solid #1f4e79;
+    background: #e8f0fa;
+    line-height: 1.6;
+}
+
+.guide-section h3 {
+    margin: 0 0 8px;
+    color: #17324d;
+}
+
+.guide-section ul,
+.guide-section ol {
+    margin: 6px 0 0;
+    padding-left: 24px;
+}
+
+.guide-interpretation {
+    border-left-color: #c49300;
+    background: #fff2cc;
+}
+
+.container {
+    max-width: 1500px;
+    margin: auto;
+    padding: 28px;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, .13);
+}
+
+.control-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+}
+
+.control-card {
+    min-width: 0;
+    margin: 0;
+    padding: 18px;
+    border: 1px solid #d5dee8;
+    border-radius: 10px;
+    background: #fbfcfe;
+}
+
+fieldset.control-card { border: 1px solid #d5dee8; }
+
+.control-card legend,
+.control-label {
+    display: block;
+    margin-bottom: 10px;
+    color: #17324d;
+    font-weight: bold;
+}
+
+fieldset { padding: 0; }
+
+.stacked-choice-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.choice {
+    position: relative;
+    display: inline-flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px;
+    border: 2px solid #c8d0d8;
+    border-radius: 8px;
+    background: #fff;
+    color: #17324d;
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+}
+
+.stacked-choice {
+    width: 220px;
+    max-width: 100%;
+    min-height: 44px;
+}
+
+.choice:hover { border-color: #0078d4; }
+
+.choice:has(input:checked) {
+    border-color: #0078d4;
+    background: #eaf5ff;
+    color: #005ea6;
+}
+
+.choice input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.choice:has(input:focus-visible) {
+    outline: 3px solid #80bdff;
+    outline-offset: 2px;
+}
+
+.choice-description {
+    display: block;
+    margin-top: 3px;
+    font-size: .85em;
+    font-weight: normal;
+}
+
+.control-input {
+    width: 280px;
+    max-width: 100%;
+}
+
+input[type="number"],
+input[type="text"],
+select {
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 11px;
+    border: 1px solid #c8d0d8;
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+}
+
+input:focus,
+select:focus {
+    border-color: #0078d4;
+    outline: 2px solid #c5e3fa;
+}
+
+input:disabled,
+select:disabled {
+    background: #eef1f4;
+    color: #777;
+    cursor: not-allowed;
+}
+
+.action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.action-grid button {
+    width: 100%;
+    min-height: 54px;
+}
+
+#clearButton { background: #e67e22; }
+#clearButton:hover { background: #c96612; }
+
+#registerButton { background: #238636; }
+#registerButton:hover { background: #1a6e2b; }
+
+#openSheetButton { background: #1f4e79; }
+#openSheetButton:hover { background: #163a5a; }
+
+/* Back sits after Register and Open Recipe Sheet, across the bottom row. */
+#backButton {
+    grid-column: 1 / -1;
+    background: #1f4e79;
+}
+
+#backButton:hover { background: #163a5a; }
+
+.small-note {
+    margin-top: 8px;
+    color: #5a6672;
+    font-size: .9rem;
+    line-height: 1.45;
+}
+
+#status {
+    min-height: 24px;
+    margin-top: 14px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.error { color: #b00020; }
+.success { color: #176b35; }
+.warning { color: #8a5700; }
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    min-width: 1050px;
+    margin-top: 20px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.parameter-column { width: 12%; }
+.equation-column { width: 29%; }
+.value-column { width: 15%; }
+
+th {
+    background: #003366;
+    color: #fff;
+}
+
+th, td {
+    padding: 10px;
+    border: 1px solid #ccc;
+    text-align: center;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+}
+
+dialog {
+    width: min(900px, calc(100vw - 24px));
+    max-height: calc(100vh - 30px);
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .3);
+}
+
+dialog::backdrop { background: rgba(15, 30, 45, .55); }
+
+.dialog-content {
+    max-height: calc(100vh - 30px);
+    padding: 22px;
+    overflow-y: auto;
+}
+
+.dialog-header {
+    padding-bottom: 12px;
+    border-bottom: 1px solid #d5dee8;
+}
+
+.dialog-header h2 { color: #003366; }
+
+.dialog-close {
+    background: #6c757d;
+    font-size: 1.2rem;
+}
+
+.recipe-id-box {
+    margin: 15px 0;
+    padding: 12px;
+    border: 1px solid #b8d7f0;
+    border-radius: 8px;
+    background: #eef7ff;
+}
+
+.recipe-id-box strong { color: #003366; }
+
+.recipe-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.recipe-section {
+    grid-column: 1 / -1;
+    margin: 8px 0 0;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #d5dee8;
+    color: #1f4e79;
+}
+
+.recipe-field label {
+    display: block;
+    margin-bottom: 6px;
+    color: #17324d;
+    font-weight: bold;
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.cancel-button { background: #6c757d; }
+.cancel-button:hover { background: #555d64; }
+.save-confirm { background: #238636; }
+.save-confirm:hover { background: #1a6e2b; }
+
+@media (max-width: 1000px) {
+    .control-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    body { padding: 0 10px 10px; }
+
+    .top-title-bar {
+        min-height: 100px;
+        margin: 0 -1px 12px;
+        padding: 8px 10px 52px;
+    }
+
+    .top-title-bar h1 { font-size: 1.25rem; }
+
+    #guideBtn {
+        top: auto;
+        right: 50%;
+        bottom: 7px;
+        transform: translateX(50%);
+    }
+
+    .container { padding: 16px; }
+
+    .control-grid,
+    .recipe-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .action-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .stacked-choice,
+    .control-input { width: 100%; }
+
+    .recipe-section { grid-column: 1; }
+
+    .dialog-actions {
+        flex-direction: column-reverse;
+    }
+
+    .dialog-actions button { width: 100%; }
+
+    .guide-dialog-content { padding: 16px; }
+    .guide-dialog-header h2 { font-size: 1.4rem; }
+}
+</style>
+</head>
+
+<body>
+<header class="top-title-bar">
+    <h1>SKW Cut Action Generator</h1>
+    <button id="guideBtn" type="button" onclick="openGuide()">❓ Quick Guide</button>
+</header>
+
+<dialog id="guideDialog">
+    <div class="guide-dialog-content">
+        <div class="guide-dialog-header">
+            <h2>📖 Quick Guide</h2>
+            <button class="guide-close" type="button"
+                    aria-label="Close Quick Guide" onclick="closeGuide()">×</button>
+        </div>
+
+        <section class="guide-section">
+            <h3>Purpose</h3>
+            <ul>
+                <li>Calculate SKW cut-action parameter values from WD, CD, and the selected recipe options.</li>
+                <li>Compare calculated values with compatible recipe-library data.</li>
+                <li>Register qualified product recipes in the recipe library for future reference.</li>
+            </ul>
+        </section>
+
+        <section class="guide-section">
+            <h3>How to Use</h3>
+            <ol>
+                <li>Wait until the recipe library finishes loading.</li>
+                <li>Enter WD and CD, then select Wire Type, Bond Mode, Bond Type, and Reverse Mode Preference.</li>
+                <li>Click <b>Generate Recommendation</b> and review the results table.</li>
+                <li>Click <b>Register Qualified Recipe</b> to enter a product name, inputs, and output parameters.</li>
+                <li>Click <b>Open Recipe Sheet</b> to view or edit the Google Sheet.</li>
+                <li>Click <b>Clear</b> to reset the calculator or <b>Back</b> to return to the home page.</li>
+            </ol>
+        </section>
+
+        <section class="guide-section guide-interpretation">
+            <h3>Result Interpretation</h3>
+            <ul>
+                <li><b>Exact selected-bond library match:</b> a recipe matches the selected bond type and WD/CD.</li>
+                <li><b>Exact shared-parameter match:</b> matching BSOB recipe data is available.</li>
+                <li><b>Estimated:</b> fitted equations estimate values from compatible recipes; review before use.</li>
+                <li><b>Nearest compatible values:</b> no exact match or fitted estimate was available.</li>
+                <li>Calculator outputs are recommendations and do not replace qualified process approval.</li>
+            </ul>
+        </section>
+    </div>
+</dialog>
+
+<div class="container">
+    <form id="recipeForm">
+        <div class="control-grid">
+            <div class="control-card">
+                <label class="control-label" for="wd">Wire Diameter WD (µm)</label>
+                <div class="control-input">
+                    <input type="number" id="wd" min="1" step="any"
+                           placeholder="Enter WD" autocomplete="off" disabled required>
+                </div>
+            </div>
+
+            <div class="control-card">
+                <label class="control-label" for="cd">Chamfer CD (µm)</label>
+                <div class="control-input">
+                    <input type="number" id="cd" min="1" step="any"
+                           placeholder="Enter CD" autocomplete="off" disabled required>
+                </div>
+            </div>
+
+            <fieldset class="control-card">
+                <legend>Wire Type</legend>
+                <div class="stacked-choice-group">
+                    <label class="choice stacked-choice">
+                        <input type="radio" name="wireType" value="Au" checked>Au
+                    </label>
+                    <label class="choice stacked-choice">
+                        <input type="radio" name="wireType" value="Ag">Ag
+                    </label>
+                </div>
+            </fieldset>
+
+            <fieldset class="control-card">
+                <legend>Bond Mode</legend>
+                <div class="stacked-choice-group">
+                    <label class="choice stacked-choice">
+                        <input type="radio" name="bondMode" value="T" checked>T
+                    </label>
+                    <label class="choice stacked-choice">
+                        <input type="radio" name="bondMode" value="REV">REV
+                    </label>
+                </div>
+            </fieldset>
+
+            <fieldset class="control-card">
+                <legend>Bond Type</legend>
+                <div class="stacked-choice-group">
+                    <label class="choice stacked-choice">
+                        <input type="radio" name="bondType" value="FBSOB" checked>FBSOB
+                    </label>
+                    <label class="choice stacked-choice">
+                        <input type="radio" name="bondType" value="RBSOB">RBSOB
+                    </label>
+                    <label class="choice stacked-choice">
+                        <input type="radio" name="bondType" value="FBBOS">FBBOS
+                    </label>
+                </div>
+            </fieldset>
+
+            <fieldset class="control-card">
+                <legend>SKW Reverse Mode Preference</legend>
+                <div class="stacked-choice-group">
+                    <label class="choice stacked-choice">
+                        <input type="radio" name="reverseSpeed" value="FAST" checked>
+                        <span>FAST<span class="choice-description">Better UPH</span></span>
+                    </label>
+                    <label class="choice stacked-choice">
+                        <input type="radio" name="reverseSpeed" value="SLOW">
+                        <span>SLOW<span class="choice-description">Lower UPH &amp; more precise</span></span>
+                    </label>
+                </div>
+            </fieldset>
+        </div>
+
+        <div class="action-grid">
+            <button id="generateButton" type="submit" disabled>
+                Generate Recommendation
+            </button>
+            <button id="clearButton" type="button" onclick="clearAll()">Clear</button>
+            <button id="registerButton" type="button"
+                    onclick="openRegisterDialog()" disabled>
+                Register Qualified Recipe
+            </button>
+            <button id="openSheetButton" type="button" onclick="openRecipeSheet()">
+                Open Recipe Sheet
+            </button>
+            <button id="backButton" type="button" onclick="goHome()">← Back</button>
+        </div>
+
+        <div class="small-note">
+            Wait for the recipe library to load before generating recommendations or registering a recipe.
+        </div>
+    </form>
+
+    <div id="status" role="status" aria-live="polite">
+        Loading recipe library...
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <colgroup>
+                <col class="parameter-column">
+                <col class="equation-column">
+                <col class="value-column">
+                <col class="value-column">
+                <col class="equation-column">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>Parameter</th>
+                    <th>SKW Equation</th>
+                    <th>SKW Formula Value</th>
+                    <th>Library Recommendation</th>
+                    <th>Library Prediction Equation</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>Reverse Mode</td><td id="skwEqReverseMode">-</td><td id="skwReverseMode">-</td><td id="libReverseMode">-</td><td id="libEqReverseMode">-</td></tr>
+                <tr><td>Direction</td><td id="skwEqDirection">-</td><td id="skwDirection">-</td><td id="libDirection">-</td><td id="libEqDirection">-</td></tr>
+                <tr><td>Rev Height</td><td id="skwEqRevHeight">-</td><td id="skwRevHeight">-</td><td id="libRevHeight">-</td><td id="libEqRevHeight">-</td></tr>
+                <tr><td>Rev Length</td><td id="skwEqRevLength">-</td><td id="skwRevLength">-</td><td id="libRevLength">-</td><td id="libEqRevLength">-</td></tr>
+                <tr><td>Front Buried</td><td id="skwEqFrontBuried">-</td><td id="skwFrontBuried">-</td><td id="libFrontBuried">-</td><td id="libEqFrontBuried">-</td></tr>
+                <tr><td>Rear Buried</td><td id="skwEqRearBuried">-</td><td id="skwRearBuried">-</td><td id="libRearBuried">-</td><td id="libEqRearBuried">-</td></tr>
+                <tr><td>Back Rev Length</td><td id="skwEqBackRL">-</td><td id="skwBackRL">-</td><td id="libBackRL">-</td><td id="libEqBackRL">-</td></tr>
+                <tr id="scaleLeadRow"><td>Scale Lead</td><td id="skwEqScaleLead">-</td><td id="skwScaleLead">-</td><td id="libScaleLead">-</td><td id="libEqScaleLead">-</td></tr>
+                <tr id="bumpOffsetRow"><td>Bump Offset</td><td id="skwEqBumpOffset">-</td><td id="skwBumpOffset">-</td><td id="libBumpOffset">-</td><td id="libEqBumpOffset">-</td></tr>
+                <tr><td>Match Status</td><td>-</td><td>-</td><td id="matchStatus">-</td><td>-</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<dialog id="registerDialog">
+    <div class="dialog-content">
+        <div class="dialog-header">
+            <h2>Register Qualified Recipe</h2>
+            <button class="dialog-close" type="button"
+                    aria-label="Close" onclick="closeRegisterDialog()">×</button>
+        </div>
+
+        <div class="recipe-id-box">
+            <strong>Recipe_ID:</strong>
+            <input id="registerRecipeId" type="text" readonly
+                   value="Generated by Google Sheet on save">
+            <div class="small-note">
+                Values in this form use µm. Recipe_ID is assigned by the Google Sheet.
+            </div>
+        </div>
+
+        <form id="registerForm" novalidate>
+            <div class="recipe-form-grid">
+                <h3 class="recipe-section">Recipe Inputs (µm)</h3>
+
+                <div class="recipe-field">
+                    <label for="registerRecipeName">Product Name (QCAST3030)</label>
+                    <input id="registerRecipeName" type="text" maxlength="150"
+                           placeholder="Enter product name, e.g. QCAST3030" required>
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerWD">Wire Diameter WD (µm)</label>
+                    <input id="registerWD" type="number" min="0.001" step="any"
+                           placeholder="Enter WD" required>
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerCD">Chamfer CD (µm)</label>
+                    <input id="registerCD" type="number" min="0.001" step="any"
+                           placeholder="Enter CD" required>
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerWireType">Wire Type</label>
+                    <select id="registerWireType" required>
+                        <option value="Au">Au</option>
+                        <option value="Ag">Ag</option>
+                    </select>
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerBondMode">Bond Mode</label>
+                    <select id="registerBondMode" required>
+                        <option value="T">T</option>
+                        <option value="REV">REV</option>
+                    </select>
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerBondType">Bond Type</label>
+                    <select id="registerBondType" required>
+                        <option value="FBSOB">FBSOB</option>
+                        <option value="RBSOB">RBSOB</option>
+                        <option value="FBBOS">FBBOS</option>
+                    </select>
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerReverseMode">Reverse Mode / Speed</label>
+                    <select id="registerReverseMode" required>
+                        <option value="FAST">FAST</option>
+                        <option value="SLOW">SLOW</option>
+                    </select>
+                </div>
+
+                <h3 class="recipe-section">Recipe Outputs (µm)</h3>
+
+                <div class="recipe-field">
+                    <label for="registerDirection">Direction</label>
+                    <select id="registerDirection">
+                        <option value="">Select direction</option>
+                        <option value="+X">+X</option>
+                        <option value="-X">-X</option>
+                        <option value="+Y">+Y</option>
+                        <option value="-Y">-Y</option>
+                        <option value="Wire+">Wire+</option>
+                        <option value="Wire-">Wire-</option>
+                        <option value="+X+Y">+X+Y</option>
+                        <option value="-X-Y">-X-Y</option>
+                        <option value="+X-Y">+X-Y</option>
+                        <option value="-X+Y">-X+Y</option>
+                    </select>
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerRevHeight">Rev Height (µm)</label>
+                    <input id="registerRevHeight" type="number" step="any">
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerRevLength">Rev Length (µm)</label>
+                    <input id="registerRevLength" type="number" step="any">
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerFrontBuried">Front Buried (µm)</label>
+                    <input id="registerFrontBuried" type="number" step="any">
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerRearBuried">Rear Buried (µm)</label>
+                    <input id="registerRearBuried" type="number" step="any">
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerBackRL">Back Rev Length (µm)</label>
+                    <input id="registerBackRL" type="number" step="any">
+                </div>
+
+                <div class="recipe-field" id="registerScaleLeadField">
+                    <label for="registerScaleLead">Scale Lead (µm, BSOB)</label>
+                    <input id="registerScaleLead" type="number" step="any">
+                </div>
+
+                <div class="recipe-field" id="registerBumpOffsetField">
+                    <label for="registerBumpOffset">Bump Offset (µm, FBBOS)</label>
+                    <input id="registerBumpOffset" type="number" step="any">
+                </div>
+            </div>
+
+            <div class="small-note">
+                Pressing Enter will not register the recipe. Review all values and click Register Recipe when ready.
+            </div>
+
+            <div class="dialog-actions">
+                <button class="cancel-button" type="button"
+                        onclick="fillRegisteredOutputsFromFormula()">
+                    Fill SKW Defaults
+                </button>
+                <button class="cancel-button" type="button"
+                        onclick="closeRegisterDialog()">
+                    Cancel
+                </button>
+                <button class="save-confirm" id="submitRegisterButton"
+                        type="button" onclick="submitRegisteredRecipe()">
+                    Register Recipe
+                </button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<script>
+const RECIPE_API_URL =
+    "https://script.google.com/macros/s/AKfycbxh1OBV_OzwaNPw2NVe3QuIxc6r434nM8JjK7_HuuT7XsRTPQVkdjXBQKQgM9bl4s1T/exec";
+
+const RECIPE_SHEET_URL =
+    "https://docs.google.com/spreadsheets/d/1FGXDyARAn_H-M_DruI2ckDMh8rsAopIoSb1qdopu5b8/edit?gid=1860945823#gid=1860945823";
+
+const recipeForm = document.getElementById("recipeForm");
+const registerForm = document.getElementById("registerForm");
+const statusBox = document.getElementById("status");
+const guideDialog = document.getElementById("guideDialog");
+const registerDialog = document.getElementById("registerDialog");
+const submitRegisterButton =
+    document.getElementById("submitRegisterButton");
+
+let libraryRecipes = [];
+let libraryReady = false;
+let lastCalculation = null;
+
+recipeForm.addEventListener("submit", generateRecommendation);
+
+/* Prevent Enter from submitting the recipe form. */
+registerForm.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        event.preventDefault();
+    }
+});
+
+registerForm.addEventListener("submit", function(event) {
+    event.preventDefault();
+});
+
+document.querySelectorAll('input[name="bondType"]').forEach(function(input) {
+    input.addEventListener("change", function() {
+        setParameterRows(getSelectedValue("bondType"));
+        clearResults();
+        lastCalculation = null;
+    });
+});
+
+document.getElementById("registerBondType").addEventListener(
+    "change",
+    function() {
+        updateRegisterParameterFields(this.value);
+    }
+);
+
+setParameterRows(getSelectedValue("bondType"));
+setCalculatorReady(false);
+loadLibraryData();
+
+/* tracking.js reads ?user=... (or sessionStorage.userEmail)
+   and logs the current page for the usage dashboard. */
+const trackingScript = document.createElement("script");
+trackingScript.src = "tracking.js";
+trackingScript.async = true;
+trackingScript.onerror = function() {
+    console.warn("Could not load tracking.js.");
+};
+document.body.appendChild(trackingScript);
+
+function openGuide() {
+    guideDialog.showModal();
+}
+
+function closeGuide() {
+    guideDialog.close();
+}
+
+function openRecipeSheet() {
+    window.open(RECIPE_SHEET_URL, "_blank", "noopener");
+}
+
+function setCalculatorReady(ready) {
+    libraryReady = ready;
+    document.getElementById("wd").disabled = !ready;
+    document.getElementById("cd").disabled = !ready;
+    document.getElementById("generateButton").disabled = !ready;
+    document.getElementById("registerButton").disabled = !ready;
+}
+
+function loadLibraryData() {
+    setCalculatorReady(false);
+    showStatus(
+        "Loading recipe library. WD/CD entry is disabled until loading finishes...",
+        "warning"
+    );
+
+    fetchRecipeLibrary()
+        .then(function(data) {
+            libraryRecipes = Array.isArray(data.recipes)
+                ? data.recipes
+                : [];
+
+            setCalculatorReady(true);
+
+            if (libraryRecipes.length === 0) {
+                showStatus(
+                    "Recipe library loaded but contains no recipes. You can enter and register a recipe.",
+                    "warning"
+                );
+            } else {
+                showStatus(
+                    "Recipe library loaded (" +
+                    libraryRecipes.length +
+                    " recipes).",
+                    "success"
+                );
+            }
+        })
+        .catch(function(error) {
+            setCalculatorReady(false);
+            showStatus(
+                "Recipe library failed to load; WD/CD entry and registration remain disabled. " +
+                error.message,
+                "error"
+            );
+        });
+}
+
+function fetchRecipeLibrary() {
+    return jsonpRequest({});
+}
+
+function getNextRecipeId() {
+    return jsonpRequest({ action: "nextRecipeId" })
+        .then(function(data) {
+            return data.nextRecipeId || "Generated on save";
+        });
+}
+
+function jsonpRequest(parameters) {
+    return new Promise(function(resolve, reject) {
+        const callbackName =
+            "skwCallback_" +
+            Date.now() +
+            "_" +
+            Math.floor(Math.random() * 100000);
+
+        const script = document.createElement("script");
+        const query = new URLSearchParams(
+            Object.assign({}, parameters, {
+                callback: callbackName,
+                _: Date.now()
+            })
+        );
+
+        const timeout = window.setTimeout(function() {
+            cleanup();
+            reject(new Error("Request timed out."));
+        }, 20000);
+
+        function cleanup() {
+            window.clearTimeout(timeout);
+            script.remove();
+
+            try {
+                delete window[callbackName];
+            } catch (_) {
+                window[callbackName] = undefined;
+            }
+        }
+
+        window[callbackName] = function(data) {
+            cleanup();
+
+            if (!data || data.error) {
+                reject(new Error(
+                    data && data.error
+                        ? data.error
+                        : "Invalid Apps Script response."
+                ));
+                return;
+            }
+
+            resolve(data);
+        };
+
+        script.onerror = function() {
+            cleanup();
+            reject(new Error("Could not connect to Apps Script."));
+        };
+
+        script.src = RECIPE_API_URL + "?" + query.toString();
+        document.head.appendChild(script);
+    });
+}
+
+function generateRecommendation(event) {
+    event.preventDefault();
+
+    if (!libraryReady) {
+        showStatus("Wait for the recipe library to load.", "warning");
+        return;
+    }
+
+    const inputs = getMainInputs();
+    if (!inputs) return;
+
+    const button = document.getElementById("generateButton");
+    button.disabled = true;
+    button.textContent = "Generating...";
+    clearResults();
+
+    try {
+        const skw = calculateSKW(
+            inputs.bondMode,
+            inputs.wd,
+            inputs.cd,
+            inputs.reverseMode
+        );
+
+        const skwEquations = getSKWEquations(
+            inputs.bondMode,
+            inputs.bondType
+        );
+
+        const selectedRows = libraryRecipes.filter(function(recipe) {
+            return (
+                normalize(recipe.wireType) === normalize(inputs.wireType) &&
+                normalize(recipe.bondType) === normalize(inputs.bondType) &&
+                normalize(recipe.bondMode) === normalize(inputs.bondMode)
+            );
+        });
+
+        const compatibleRows = libraryRecipes.filter(function(recipe) {
+            return (
+                normalize(recipe.wireType) === normalize(inputs.wireType) &&
+                normalize(recipe.bondMode) === normalize(inputs.bondMode) &&
+                (
+                    normalize(recipe.bondType) === normalize(inputs.bondType) ||
+                    isSharedBondType(recipe.bondType)
+                )
+            );
+        });
+
+        const speedRows =
+            filterBySpeed(compatibleRows, inputs.reverseMode);
+
+        const rowsToUse =
+            speedRows.length ? speedRows : compatibleRows;
+
+        const exactSelected =
+            selectedRows.find(function(recipe) {
+                return sameWDCD(recipe, inputs.wd, inputs.cd);
+            });
+
+        const exactCompatible =
+            rowsToUse.find(function(recipe) {
+                return sameWDCD(recipe, inputs.wd, inputs.cd);
+            });
+
+        const nearest =
+            findNearestRecipe(
+                rowsToUse.length ? rowsToUse : selectedRows,
+                inputs.wd,
+                inputs.cd
+            );
+
+        const directionSource =
+            exactSelected || exactCompatible || nearest;
+
+        if (directionSource) {
+            skw.direction = directionSource.direction || "";
+        }
+
+        let recommendation = {};
+        let statusText;
+        let message;
+        let messageType;
+
+        if (exactSelected) {
+            recommendation = recipeToRecommendation(exactSelected);
+            statusText = "Exact selected-bond library match";
+            message = "Exact library match" + recipeLabel(exactSelected);
+            messageType = "success";
+        } else if (exactCompatible) {
+            recommendation = recipeToRecommendation(exactCompatible);
+            statusText = "Exact compatible library match";
+            message =
+                "Exact WD/CD library match" +
+                recipeLabel(exactCompatible);
+            messageType = "success";
+        } else if (nearest) {
+            recommendation = recipeToRecommendation(nearest);
+            statusText = "Nearest compatible library values";
+            message =
+                "No exact WD/CD match. Nearest compatible library values are shown.";
+            messageType = "warning";
+        } else {
+            statusText = "No compatible library data";
+            message =
+                "No compatible recipe rows were found. SKW formula values are shown.";
+            messageType = "warning";
+        }
+
+        const libraryEquations = makeLibraryEquationLabels(
+            inputs.bondType,
+            Boolean(nearest)
+        );
+
+        applyBondSpecificFields(recommendation, inputs);
+
+        if (
+            inputs.bondMode === "REV" &&
+            (skw.revHeight < 50 || skw.revHeight > 60)
+        ) {
+            message +=
+                " Calculated REV Height is outside the suggested 50–60 µm range.";
+        }
+
+        setRecommendationCells(
+            skw,
+            recommendation,
+            skwEquations,
+            libraryEquations
+        );
+
+        setCell("matchStatus", statusText);
+        showStatus(message, messageType);
+
+        lastCalculation = {
+            inputs: inputs,
+            skw: skw,
+            recommendation: recommendation,
+            matchStatus: statusText
+        };
+    } catch (error) {
+        console.error(error);
+        showStatus(
+            "Could not calculate recommendation: " + error.message,
+            "error"
+        );
+    } finally {
+        button.disabled = !libraryReady;
+        button.textContent = "Generate Recommendation";
+    }
+}
+
+function getMainInputs() {
+    const wdText = document.getElementById("wd").value.trim();
+    const cdText = document.getElementById("cd").value.trim();
+    const wd = Number(wdText);
+    const cd = Number(cdText);
+
+    if (
+        wdText === "" ||
+        cdText === "" ||
+        !Number.isFinite(wd) ||
+        !Number.isFinite(cd) ||
+        wd <= 0 ||
+        cd <= 0
+    ) {
+        showStatus("Enter positive WD and CD values.", "error");
+        return null;
+    }
+
+    return {
+        wd: wd,
+        cd: cd,
+        wireType: getSelectedValue("wireType"),
+        bondType: getSelectedValue("bondType"),
+        bondMode: getSelectedValue("bondMode"),
+        reverseMode: getSelectedValue("reverseSpeed")
+    };
+}
+
+function calculateSKW(mode, wd, cd, reverseSpeed) {
+    const reverseMode = reverseSpeed === "FAST"
+        ? "FAST (Better UPH)"
+        : "SLOW (Lower UPH & more precise)";
+
+    if (mode === "REV") {
+        const revHeight = Math.round(1.5 * wd - 5);
+        const revLength = Math.round(1.05 * cd + 0.55 * wd - 47);
+        const buried = Math.round(revLength - 10);
+
+        return {
+            reverseMode: reverseMode,
+            direction: "",
+            revHeight: revHeight,
+            revLength: revLength,
+            frontBuried: buried,
+            rearBuried: buried,
+            backRL: "",
+            scaleLead: Math.round(revLength - 8),
+            bumpOffset: ""
+        };
+    }
+
+    const revHeight = Math.round(1.25 * wd - 2);
+    const revLength = Math.round(
+        1.286 * cd - 1.429 * wd + 0.429
+    );
+    const buried = Math.round(
+        0.571 * cd + 0.714 * wd - 22.86
+    );
+    const backRL = Math.round(
+        1.286 * cd + 0.571 * wd - 14.14
+    );
+    const scaleLead = Math.round(
+        1.143 * cd - 0.571 * wd - 3.57
+    );
+
+    return {
+        reverseMode: reverseMode,
+        direction: "",
+        revHeight: revHeight,
+        revLength: revLength,
+        frontBuried: buried,
+        rearBuried: buried,
+        backRL: backRL,
+        scaleLead: scaleLead,
+        bumpOffset: ""
+    };
+}
+
+function getSKWEquations(mode, bondType) {
+    const isBSOB = getBondGroup(bondType) === "BSOB";
+
+    const equations = {
+        reverseMode: "User-selected FAST/SLOW",
+        direction: "From selected compatible library recipe",
+        bumpOffset: bondType === "FBBOS"
+            ? "Use qualified FBBOS library value"
+            : "N/A for BSOB"
+    };
+
+    if (mode === "REV") {
+        equations.revHeight = "round(1.5 × WD - 5)";
+        equations.revLength =
+            "round(1.05 × CD + 0.55 × WD - 47)";
+        equations.frontBuried = "round(Rev Length - 10)";
+        equations.rearBuried = "round(Rev Length - 10)";
+        equations.backRL = "N/A for REV mode";
+        equations.scaleLead = isBSOB
+            ? "round(Rev Length - 8)"
+            : "N/A for FBBOS";
+        return equations;
+    }
+
+    equations.revHeight = "round(1.25 × WD - 2)";
+    equations.revLength =
+        "round(1.286 × CD - 1.429 × WD + 0.429)";
+    equations.frontBuried =
+        "round(0.571 × CD + 0.714 × WD - 22.86)";
+    equations.rearBuried =
+        "round(0.571 × CD + 0.714 × WD - 22.86)";
+    equations.backRL =
+        "round(1.286 × CD + 0.571 × WD - 14.14)";
+    equations.scaleLead = isBSOB
+        ? "round(1.143 × CD - 0.571 × WD - 3.57)"
+        : "N/A for FBBOS";
+
+    return equations;
+}
+
+function makeLibraryEquationLabels(bondType, hasRecipe) {
+    const label = hasRecipe
+        ? "Recipe library value"
+        : "No compatible recipe data";
+
+    return {
+        reverseMode: label,
+        direction: label,
+        revHeight: label,
+        revLength: label,
+        frontBuried: label,
+        rearBuried: label,
+        backRL: label,
+        scaleLead: bondType === "FBBOS" ? "N/A for FBBOS" : label,
+        bumpOffset: bondType === "FBBOS" ? label : "N/A for BSOB"
+    };
+}
+
+function applyBondSpecificFields(recommendation, inputs) {
+    if (getBondGroup(inputs.bondType) === "BSOB") {
+        recommendation.bumpOffset = "";
+        return;
+    }
+
+    recommendation.scaleLead = "";
+
+    const fbbosRows = libraryRecipes.filter(function(recipe) {
+        return (
+            normalize(recipe.bondType) === "FBBOS" &&
+            normalize(recipe.wireType) === normalize(inputs.wireType) &&
+            normalize(recipe.bondMode) === normalize(inputs.bondMode)
+        );
+    });
+
+    const sameSpeed =
+        filterBySpeed(fbbosRows, inputs.reverseMode);
+
+    const rows =
+        sameSpeed.length ? sameSpeed : fbbosRows;
+
+    const match = rows.find(function(recipe) {
+        return sameWDCD(recipe, inputs.wd, inputs.cd);
+    });
+
+    const nearest =
+        match || findNearestRecipe(rows, inputs.wd, inputs.cd);
+
+    recommendation.bumpOffset =
+        nearest ? nearest.bumpOffset : "";
+}
+
+function setRecommendationCells(
+    skw,
+    library,
+    skwEquations,
+    libraryEquations
+) {
+    const rows = [
+        ["ReverseMode", "reverseMode"],
+        ["Direction", "direction"],
+        ["RevHeight", "revHeight"],
+        ["RevLength", "revLength"],
+        ["FrontBuried", "frontBuried"],
+        ["RearBuried", "rearBuried"],
+        ["BackRL", "backRL"],
+        ["ScaleLead", "scaleLead"],
+        ["BumpOffset", "bumpOffset"]
+    ];
+
+    rows.forEach(function(row) {
+        const suffix = row[0];
+        const key = row[1];
+        setCell("skwEq" + suffix, skwEquations[key]);
+        setCell("skw" + suffix, skw[key]);
+        setCell("lib" + suffix, library[key]);
+        setCell("libEq" + suffix, libraryEquations[key]);
+    });
+}
+
+function openRegisterDialog() {
+    if (!libraryReady) {
+        showStatus("Wait until the recipe library finishes loading.", "warning");
+        return;
+    }
+
+    fillRegisterForm();
+    registerDialog.showModal();
+
+    const idField = document.getElementById("registerRecipeId");
+    idField.value = "Loading next Recipe_ID...";
+
+    getNextRecipeId()
+        .then(function(id) {
+            idField.value = id;
+        })
+        .catch(function() {
+            idField.value = "Generated by Google Sheet on save";
+        });
+}
+
+function fillRegisterForm() {
+    const wdText = document.getElementById("wd").value.trim();
+    const cdText = document.getElementById("cd").value.trim();
+    const wd = Number(wdText);
+    const cd = Number(cdText);
+
+    const mainValuesValid =
+        wdText !== "" &&
+        cdText !== "" &&
+        Number.isFinite(wd) &&
+        Number.isFinite(cd) &&
+        wd > 0 &&
+        cd > 0;
+
+    const wireType = getSelectedValue("wireType") || "Au";
+    const bondMode = getSelectedValue("bondMode") || "T";
+    const bondType = getSelectedValue("bondType") || "FBSOB";
+    const reverseMode = getSelectedValue("reverseSpeed") || "FAST";
+
+    document.getElementById("registerRecipeName").value = "";
+    document.getElementById("registerWD").value =
+        mainValuesValid ? wd : "";
+    document.getElementById("registerCD").value =
+        mainValuesValid ? cd : "";
+    document.getElementById("registerWireType").value = wireType;
+    document.getElementById("registerBondMode").value = bondMode;
+    document.getElementById("registerBondType").value = bondType;
+    document.getElementById("registerReverseMode").value = reverseMode;
+    document.getElementById("registerDirection").value = "";
+
+    const sameAsLast =
+        mainValuesValid &&
+        lastCalculation &&
+        lastCalculation.inputs.wd === wd &&
+        lastCalculation.inputs.cd === cd &&
+        lastCalculation.inputs.wireType === wireType &&
+        lastCalculation.inputs.bondMode === bondMode &&
+        lastCalculation.inputs.bondType === bondType &&
+        lastCalculation.inputs.reverseMode === reverseMode;
+
+    const outputs = sameAsLast
+        ? lastCalculation.recommendation
+        : mainValuesValid
+            ? calculateSKW(bondMode, wd, cd, reverseMode)
+            : {};
+
+    setInputValue("registerRevHeight", outputs.revHeight);
+    setInputValue("registerRevLength", outputs.revLength);
+    setInputValue("registerFrontBuried", outputs.frontBuried);
+    setInputValue("registerRearBuried", outputs.rearBuried);
+    setInputValue("registerBackRL", outputs.backRL);
+    setInputValue("registerScaleLead", outputs.scaleLead);
+    setInputValue("registerBumpOffset", outputs.bumpOffset);
+
+    updateRegisterParameterFields(bondType);
+}
+
+function fillRegisteredOutputsFromFormula() {
+    const wdText = document.getElementById("registerWD").value.trim();
+    const cdText = document.getElementById("registerCD").value.trim();
+    const wd = Number(wdText);
+    const cd = Number(cdText);
+
+    if (
+        wdText === "" ||
+        cdText === "" ||
+        !Number.isFinite(wd) ||
+        !Number.isFinite(cd) ||
+        wd <= 0 ||
+        cd <= 0
+    ) {
+        showStatus(
+            "Enter positive WD and CD in the registration form before filling output values.",
+            "error"
+        );
+        return;
+    }
+
+    const mode = document.getElementById("registerBondMode").value;
+    const speed = document.getElementById("registerReverseMode").value;
+    const bondType = document.getElementById("registerBondType").value;
+    const outputs = calculateSKW(mode, wd, cd, speed);
+
+    setInputValue("registerRevHeight", outputs.revHeight);
+    setInputValue("registerRevLength", outputs.revLength);
+    setInputValue("registerFrontBuried", outputs.frontBuried);
+    setInputValue("registerRearBuried", outputs.rearBuried);
+    setInputValue("registerBackRL", outputs.backRL);
+
+    if (bondType !== "FBBOS") {
+        setInputValue("registerScaleLead", outputs.scaleLead);
+    }
+
+    showStatus(
+        "SKW defaults filled. Review or edit all outputs before registering.",
+        "success"
+    );
+}
+
+function updateRegisterParameterFields(bondType) {
+    const fbbos = bondType === "FBBOS";
+    document.getElementById("registerScaleLeadField").hidden = fbbos;
+    document.getElementById("registerBumpOffsetField").hidden = !fbbos;
+}
+
+function setInputValue(id, value) {
+    const input = document.getElementById(id);
+    input.value =
+        value === null || value === undefined || value === "-"
+            ? ""
+            : value;
+}
+
+function closeRegisterDialog() {
+    registerDialog.close();
+}
+
+/* Example:
+   Woei-Jing.Pang@ams-osram.com -> Pang Woei Jing */
+function getEngineerDetails() {
+    const params = new URLSearchParams(window.location.search);
+    const email = (
+        params.get("user") ||
+        sessionStorage.getItem("userEmail") ||
+        ""
+    ).trim();
+
+    const localPart = email.split("@")[0] || "";
+    const nameParts = localPart.split(/[._-]+/).filter(Boolean);
+
+    const engineerName = nameParts.length > 1
+        ? [nameParts[nameParts.length - 1], ...nameParts.slice(0, -1)]
+            .join(" ")
+            .replace(/\b\w/g, function(character) {
+                return character.toUpperCase();
+            })
+        : localPart.replace(/[._-]+/g, " ");
+
+    return {
+        engineer_name: engineerName,
+        engineer_email: email
+    };
+}
+
+function submitRegisteredRecipe() {
+    if (!libraryReady) {
+        showStatus("Wait until the recipe library finishes loading.", "warning");
+        return;
+    }
+
+    const name =
+        document.getElementById("registerRecipeName").value.trim();
+
+    const wdText =
+        document.getElementById("registerWD").value.trim();
+
+    const cdText =
+        document.getElementById("registerCD").value.trim();
+
+    const wd = Number(wdText);
+    const cd = Number(cdText);
+
+    if (!name) {
+        showStatus("Enter the product name.", "error");
+        document.getElementById("registerRecipeName").focus();
+        return;
+    }
+
+    if (
+        wdText === "" ||
+        cdText === "" ||
+        !Number.isFinite(wd) ||
+        !Number.isFinite(cd) ||
+        wd <= 0 ||
+        cd <= 0
+    ) {
+        showStatus("Enter positive WD and CD values in µm.", "error");
+        return;
+    }
+
+    const bondType =
+        document.getElementById("registerBondType").value;
+
+    const engineer = getEngineerDetails();
+
+    if (!engineer.engineer_name) {
+        showStatus(
+            "The URL has no ?user=email address, so engineer_name cannot be derived.",
+            "error"
+        );
+        return;
+    }
+
+    const recipe = {
+        recipeName: name,
+        wd: wdText,
+        cd: cdText,
+        wireType: document.getElementById("registerWireType").value,
+        bondMode: document.getElementById("registerBondMode").value,
+        bondType: bondType,
+        reverseMode: document.getElementById("registerReverseMode").value,
+        direction: document.getElementById("registerDirection").value,
+        revHeight: document.getElementById("registerRevHeight").value,
+        revLength: document.getElementById("registerRevLength").value,
+        frontBuried: document.getElementById("registerFrontBuried").value,
+        rearBuried: document.getElementById("registerRearBuried").value,
+        backRL: document.getElementById("registerBackRL").value,
+        scaleLead: bondType === "FBBOS"
+            ? ""
+            : document.getElementById("registerScaleLead").value,
+        bumpOffset: bondType === "FBBOS"
+            ? document.getElementById("registerBumpOffset").value
+            : "",
+        engineer_name: engineer.engineer_name,
+        engineer_email: engineer.engineer_email
+    };
+
+    submitRegisterButton.disabled = true;
+    submitRegisterButton.textContent = "Registering...";
+
+    fetch(RECIPE_API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+            "Content-Type": "text/plain;charset=UTF-8"
+        },
+        body: JSON.stringify({
+            action: "saveRecipe",
+            recipe: recipe
+        })
+    })
+    .then(function() {
+        closeRegisterDialog();
+        showStatus(
+            "Registration request sent. Refreshing the library to verify...",
+            "warning"
+        );
+        return wait(1800).then(fetchRecipeLibrary);
+    })
+    .then(function(data) {
+        libraryRecipes = data.recipes || [];
+
+        const saved = libraryRecipes.find(function(item) {
+            return (
+                normalize(item.recipeName) === normalize(recipe.recipeName) &&
+                normalize(item.bondType) === normalize(recipe.bondType) &&
+                normalize(item.wireType) === normalize(recipe.wireType) &&
+                normalize(item.bondMode) === normalize(recipe.bondMode) &&
+                sameWDCD(item, Number(recipe.wd), Number(recipe.cd))
+            );
+        });
+
+        if (saved) {
+            showStatus(
+                "Recipe registered. Recipe_ID: " +
+                (saved.recipeId || "assigned by Google Sheet") +
+                ". Engineer: " + engineer.engineer_name + ".",
+                "success"
+            );
+        } else {
+            showStatus(
+                "The request was sent, but the recipe was not found after refresh. Confirm Apps Script handles saveRecipe.",
+                "error"
+            );
+        }
+    })
+    .catch(function(error) {
+        console.error(error);
+        showStatus(
+            "Could not verify the registered recipe: " +
+            error.message,
+            "error"
+        );
+    })
+    .finally(function() {
+        submitRegisterButton.disabled = false;
+        submitRegisterButton.textContent = "Register Recipe";
+    });
+}
+
+function clearAll() {
+    recipeForm.reset();
+    document.getElementById("wd").value = "";
+    document.getElementById("cd").value = "";
+
+    document.querySelector('input[name="wireType"][value="Au"]').checked = true;
+    document.querySelector('input[name="bondMode"][value="T"]').checked = true;
+    document.querySelector('input[name="bondType"][value="FBSOB"]').checked = true;
+    document.querySelector('input[name="reverseSpeed"][value="FAST"]').checked = true;
+
+    lastCalculation = null;
+    setParameterRows("FBSOB");
+    clearResults();
+
+    showStatus(
+        libraryReady
+            ? "Inputs and results cleared. Recipe library is ready."
+            : "Inputs and results cleared. Waiting for recipe library...",
+        libraryReady ? "success" : "warning"
+    );
+}
+
+function clearResults() {
+    [
+        "skwEqReverseMode", "skwReverseMode", "libReverseMode", "libEqReverseMode",
+        "skwEqDirection", "skwDirection", "libDirection", "libEqDirection",
+        "skwEqRevHeight", "skwRevHeight", "libRevHeight", "libEqRevHeight",
+        "skwEqRevLength", "skwRevLength", "libRevLength", "libEqRevLength",
+        "skwEqFrontBuried", "skwFrontBuried", "libFrontBuried", "libEqFrontBuried",
+        "skwEqRearBuried", "skwRearBuried", "libRearBuried", "libEqRearBuried",
+        "skwEqBackRL", "skwBackRL", "libBackRL", "libEqBackRL",
+        "skwEqScaleLead", "skwScaleLead", "libScaleLead", "libEqScaleLead",
+        "skwEqBumpOffset", "skwBumpOffset", "libBumpOffset", "libEqBumpOffset",
+        "matchStatus"
+    ].forEach(function(id) {
+        setCell(id, "-");
+    });
+}
+
+function setParameterRows(bondType) {
+    document.getElementById("scaleLeadRow").hidden =
+        getBondGroup(bondType) !== "BSOB";
+
+    document.getElementById("bumpOffsetRow").hidden =
+        getBondGroup(bondType) !== "FBBOS";
+}
+
+function findNearestRecipe(recipes, wd, cd) {
+    if (!recipes || !recipes.length) return null;
+
+    let nearest = null;
+    let bestScore = Infinity;
+
+    recipes.forEach(function(recipe) {
+        const recipeWD = toFiniteNumber(recipe.wd);
+        const recipeCD = toFiniteNumber(recipe.cd);
+
+        if (recipeWD === null || recipeCD === null) return;
+
+        const score =
+            Math.abs(recipeWD - wd) +
+            Math.abs(recipeCD - cd);
+
+        if (score < bestScore) {
+            bestScore = score;
+            nearest = recipe;
+        }
+    });
+
+    return nearest || recipes[0] || null;
+}
+
+function recipeToRecommendation(recipe) {
+    if (!recipe) return {};
+
+    return {
+        reverseMode: recipe.reverseMode,
+        direction: recipe.direction,
+        revHeight: recipe.revHeight,
+        revLength: recipe.revLength,
+        frontBuried: recipe.frontBuried,
+        rearBuried: recipe.rearBuried,
+        backRL: recipe.backRL,
+        scaleLead: recipe.scaleLead,
+        bumpOffset: recipe.bumpOffset
+    };
+}
+
+function filterBySpeed(recipes, speed) {
+    return recipes.filter(function(recipe) {
+        return normalizeSpeed(recipe.reverseMode) === speed;
+    });
+}
+
+function isSharedBondType(value) {
+    const bond = normalize(value);
+    return bond === "FBSOB" || bond === "RBSOB";
+}
+
+function sameWDCD(recipe, wd, cd) {
+    return numericEquals(recipe.wd, wd) &&
+        numericEquals(recipe.cd, cd);
+}
+
+function getBondGroup(value) {
+    return normalize(value) === "FBBOS" ? "FBBOS" : "BSOB";
+}
+
+function normalizeSpeed(value) {
+    const text = normalize(value);
+    if (text.startsWith("FAST")) return "FAST";
+    if (text.startsWith("SLOW")) return "SLOW";
+    return "";
+}
+
+function normalize(value) {
+    return String(value === null || value === undefined ? "" : value)
+        .trim()
+        .toUpperCase();
+}
+
+function toFiniteNumber(value) {
+    if (
+        value === null ||
+        value === undefined ||
+        String(value).trim() === ""
+    ) {
+        return null;
+    }
+
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+}
+
+function numericEquals(value, target) {
+    const number = toFiniteNumber(value);
+    return number !== null && number === target;
+}
+
+function getSelectedValue(name) {
+    const selected = document.querySelector(
+        'input[name="' + name + '"]:checked'
+    );
+    return selected ? selected.value : "";
+}
+
+function setCell(id, value) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = displayValue(value);
+}
+
+function displayValue(value) {
+    return value !== undefined && value !== null && value !== ""
+        ? String(value)
+        : "-";
+}
+
+function recipeLabel(recipe) {
+    return recipe && recipe.recipeName
+        ? " — Product: " + recipe.recipeName
+        : "";
+}
+
+function showStatus(message, type) {
+    statusBox.textContent = message;
+    statusBox.className = type;
+}
+
+
+function wait(milliseconds) {
+    return new Promise(function(resolve) {
+        window.setTimeout(resolve, milliseconds);
+    });
+
+// back
+function goHome(){
+
+    const user =
+        sessionStorage.getItem(
+            "userEmail"
+        );
+
+    const key =
+        sessionStorage.getItem(
+            "userKey"
+        );
+
+
+window.location.href =
+    "index.html" +
+    window.location.search;
+
+}
+
+}
+</script>
+</body>
+</html>
