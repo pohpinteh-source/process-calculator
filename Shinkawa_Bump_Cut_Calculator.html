@@ -278,7 +278,6 @@ select:disabled {
 #openSheetButton { background: #1f4e79; }
 #openSheetButton:hover { background: #163a5a; }
 
-/* Back sits after Register and Open Recipe Sheet, across the bottom row. */
 #backButton {
     grid-column: 1 / -1;
     background: #1f4e79;
@@ -488,7 +487,7 @@ dialog::backdrop { background: rgba(15, 30, 45, .55); }
                 <li>Wait until the recipe library finishes loading.</li>
                 <li>Enter WD and CD, then select Wire Type, Bond Mode, Bond Type, and Reverse Mode Preference.</li>
                 <li>Click <b>Generate Recommendation</b> and review the results table.</li>
-                <li>Click <b>Register Qualified Recipe</b> to enter a product name, inputs, and output parameters.</li>
+                <li>Click <b>Register Qualified Recipe</b> to enter a product name, capillary profile, inputs, and output parameters.</li>
                 <li>Click <b>Open Recipe Sheet</b> to view or edit the Google Sheet.</li>
                 <li>Click <b>Clear</b> to reset the calculator or <b>Back</b> to return to the home page.</li>
             </ol>
@@ -499,8 +498,7 @@ dialog::backdrop { background: rgba(15, 30, 45, .55); }
             <ul>
                 <li><b>Exact selected-bond library match:</b> a recipe matches the selected bond type and WD/CD.</li>
                 <li><b>Exact shared-parameter match:</b> matching BSOB recipe data is available.</li>
-                <li><b>Estimated:</b> fitted equations estimate values from compatible recipes; review before use.</li>
-                <li><b>Nearest compatible values:</b> no exact match or fitted estimate was available.</li>
+                <li><b>Nearest compatible values:</b> no exact match was found; nearest compatible library values are shown.</li>
                 <li>Calculator outputs are recommendations and do not replace qualified process approval.</li>
             </ul>
         </section>
@@ -660,9 +658,15 @@ dialog::backdrop { background: rgba(15, 30, 45, .55); }
                 <h3 class="recipe-section">Recipe Inputs (µm)</h3>
 
                 <div class="recipe-field">
-                    <label for="registerRecipeName">Product Name (QCAST3030)</label>
+                    <label for="registerRecipeName">Product Name</label>
                     <input id="registerRecipeName" type="text" maxlength="150"
                            placeholder="Enter product name, e.g. QCAST3030" required>
+                </div>
+
+                <div class="recipe-field">
+                    <label for="registerCapillaryPN">Capillary Profile / Capillary PN</label>
+                    <input id="registerCapillaryPN" type="text"
+                           placeholder="Enter capillary profile or part number">
                 </div>
 
                 <div class="recipe-field">
@@ -808,7 +812,7 @@ let lastCalculation = null;
 
 recipeForm.addEventListener("submit", generateRecommendation);
 
-/* Prevent Enter from submitting the recipe form. */
+/* Prevent accidental Enter-key submission from the registration form. */
 registerForm.addEventListener("keydown", function(event) {
     if (event.key === "Enter") {
         event.preventDefault();
@@ -838,8 +842,8 @@ setParameterRows(getSelectedValue("bondType"));
 setCalculatorReady(false);
 loadLibraryData();
 
-/* tracking.js reads ?user=... (or sessionStorage.userEmail)
-   and logs the current page for the usage dashboard. */
+/* tracking.js reads ?user=... or sessionStorage.userEmail,
+   then records this calculator page for the usage dashboard. */
 const trackingScript = document.createElement("script");
 trackingScript.src = "tracking.js";
 trackingScript.async = true;
@@ -1364,6 +1368,7 @@ function fillRegisterForm() {
     const reverseMode = getSelectedValue("reverseSpeed") || "FAST";
 
     document.getElementById("registerRecipeName").value = "";
+    document.getElementById("registerCapillaryPN").value = "";
     document.getElementById("registerWD").value =
         mainValuesValid ? wd : "";
     document.getElementById("registerCD").value =
@@ -1461,8 +1466,7 @@ function closeRegisterDialog() {
     registerDialog.close();
 }
 
-/* Example:
-   Woei-Jing.Pang@ams-osram.com -> Pang Woei Jing */
+/* Example: Woei-Jing.Pang@ams-osram.com -> Pang Woei Jing */
 function getEngineerDetails() {
     const params = new URLSearchParams(window.location.search);
     const email = (
@@ -1496,6 +1500,9 @@ function submitRegisteredRecipe() {
 
     const name =
         document.getElementById("registerRecipeName").value.trim();
+
+    const capillaryPN =
+        document.getElementById("registerCapillaryPN").value.trim();
 
     const wdText =
         document.getElementById("registerWD").value.trim();
@@ -1539,6 +1546,8 @@ function submitRegisteredRecipe() {
 
     const recipe = {
         recipeName: name,
+        productName: name,
+        capillaryPN: capillaryPN,
         wd: wdText,
         cd: cdText,
         wireType: document.getElementById("registerWireType").value,
@@ -1584,11 +1593,12 @@ function submitRegisteredRecipe() {
         return wait(1800).then(fetchRecipeLibrary);
     })
     .then(function(data) {
-        libraryRecipes = data.recipes || [];
+        libraryRecipes = Array.isArray(data.recipes) ? data.recipes : [];
 
         const saved = libraryRecipes.find(function(item) {
             return (
-                normalize(item.recipeName) === normalize(recipe.recipeName) &&
+                normalize(item.recipeName || item.productName) ===
+                    normalize(recipe.recipeName) &&
                 normalize(item.bondType) === normalize(recipe.bondType) &&
                 normalize(item.wireType) === normalize(recipe.wireType) &&
                 normalize(item.bondMode) === normalize(recipe.bondMode) &&
@@ -1599,7 +1609,7 @@ function submitRegisteredRecipe() {
         if (saved) {
             showStatus(
                 "Recipe registered. Recipe_ID: " +
-                (saved.recipeId || "assigned by Google Sheet") +
+                (saved.recipeId || saved.recipe_ID || "assigned by Google Sheet") +
                 ". Engineer: " + engineer.engineer_name + ".",
                 "success"
             );
@@ -1782,9 +1792,8 @@ function displayValue(value) {
 }
 
 function recipeLabel(recipe) {
-    return recipe && recipe.recipeName
-        ? " — Product: " + recipe.recipeName
-        : "";
+    const name = recipe && (recipe.recipeName || recipe.productName);
+    return name ? " — Product: " + name : "";
 }
 
 function showStatus(message, type) {
@@ -1792,32 +1801,27 @@ function showStatus(message, type) {
     statusBox.className = type;
 }
 
+function goHome() {
+    const params = new URLSearchParams(window.location.search);
+
+    if (!params.has("user")) {
+        const user = sessionStorage.getItem("userEmail");
+        if (user) params.set("user", user);
+    }
+
+    if (!params.has("key")) {
+        const key = sessionStorage.getItem("userKey");
+        if (key) params.set("key", key);
+    }
+
+    const query = params.toString();
+    window.location.href = "index.html" + (query ? "?" + query : "");
+}
 
 function wait(milliseconds) {
     return new Promise(function(resolve) {
         window.setTimeout(resolve, milliseconds);
     });
-
-// back
-function goHome(){
-
-    const user =
-        sessionStorage.getItem(
-            "userEmail"
-        );
-
-    const key =
-        sessionStorage.getItem(
-            "userKey"
-        );
-
-
-window.location.href =
-    "index.html" +
-    window.location.search;
-
-}
-
 }
 </script>
 </body>
